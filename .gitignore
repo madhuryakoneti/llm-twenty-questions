@@ -1,0 +1,13 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# Run outputs that can be regenerated (the call cache can be large)
+data/cache/
+*.sqlite
+*.sqlite-journal

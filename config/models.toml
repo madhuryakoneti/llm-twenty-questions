@@ -1,0 +1,24 @@
+# Models under test. Each [models.<name>] block is one model.
+#   provider = "ollama" (runs locally, free, no rate limits) or "groq" (hosted, free tier has limits)
+#   model    = the provider's model id
+#
+# Ollama: pull a model first with  ollama pull <model>
+# Groq:   model ids change over time; scripts/smoke_test.py prints the ones your key can use.
+#         Pick ids from that list and fill them in below.
+
+[models.llama3_2_3b]
+provider = "ollama"
+model = "llama3.2:3b"
+
+[models.gemma3_4b]
+provider = "ollama"
+model = "gemma3:4b"
+
+# Uncomment and set ids from the smoke test's list of Groq models:
+# [models.groq_large]
+# provider = "groq"
+# model = "PUT-A-GROQ-MODEL-ID-HERE"
+#
+# [models.groq_small]
+# provider = "groq"
+# model = "PUT-A-GROQ-MODEL-ID-HERE"
