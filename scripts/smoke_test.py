@@ -28,12 +28,13 @@ SYSTEM = "You are playing Twenty Questions. The secret object is: a banana. Answ
 QUESTION = "Is it a fruit?"
 
 
-def ask_ollama(model: str) -> tuple[str, dict]:
+def ask_ollama(model: str, extra: dict) -> tuple[str, dict]:
     r = requests.post(f"{OLLAMA_HOST}/api/chat", timeout=300, json={
         "model": model,
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": QUESTION}],
         "stream": False,
         "options": {"temperature": 0, "num_predict": 10},
+        **extra,
     })
     r.raise_for_status()
     return r.json()["message"]["content"], {}
@@ -43,16 +44,21 @@ def groq_headers() -> dict:
     return {"Authorization": f"Bearer {GROQ_KEY}"}
 
 
-def ask_groq(model: str) -> tuple[str, dict]:
+def ask_groq(model: str, extra: dict) -> tuple[str, dict]:
     r = requests.post(f"{GROQ_URL}/chat/completions", headers=groq_headers(), timeout=60, json={
         "model": model,
         "messages": [{"role": "system", "content": SYSTEM}, {"role": "user", "content": QUESTION}],
         "temperature": 0,
-        "max_tokens": 10,
+        # Reasoning models (e.g. gpt-oss) spend tokens "thinking" before they answer, so allow room.
+        "max_tokens": 1024,
+        **extra,
     })
     r.raise_for_status()
     limits = {k: v for k, v in r.headers.items() if k.lower().startswith("x-ratelimit")}
-    return r.json()["choices"][0]["message"]["content"], limits
+    body = r.json()
+    usage = body.get("usage", {})
+    limits["(tokens used: prompt / completion)"] = f"{usage.get('prompt_tokens')} / {usage.get('completion_tokens')}"
+    return body["choices"][0]["message"]["content"] or "", limits
 
 
 def list_groq_models() -> list[str]:
@@ -97,7 +103,8 @@ def main() -> int:
     for name, m in config.items():
         t0 = time.perf_counter()
         try:
-            answer, limits = (ask_ollama if m["provider"] == "ollama" else ask_groq)(m["model"])
+            ask = ask_ollama if m["provider"] == "ollama" else ask_groq
+            answer, limits = ask(m["model"], m.get("extra", {}))
         except (requests.RequestException, KeyError) as exc:
             print(f"[FAIL] {name:<16} ({m['provider']}:{m['model']}): {exc}")
             failures += 1

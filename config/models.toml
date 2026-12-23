@@ -1,6 +1,7 @@
 # Models under test. Each [models.<name>] block is one model.
 #   provider = "ollama" (runs locally, free, no rate limits) or "groq" (hosted, free tier has limits)
 #   model    = the provider's model id
+#   extra    = optional table of extra request fields, e.g. { reasoning_effort = "low" }
 #
 # Ollama: pull a model first with  ollama pull <model>
 # Groq:   model ids change over time; scripts/smoke_test.py prints the ones your key can use.
@@ -14,11 +15,15 @@ model = "llama3.2:3b"
 provider = "ollama"
 model = "gemma3:4b"
 
-# Uncomment and set ids from the smoke test's list of Groq models:
-# [models.groq_large]
-# provider = "groq"
-# model = "PUT-A-GROQ-MODEL-ID-HERE"
-#
-# [models.groq_small]
-# provider = "groq"
-# model = "PUT-A-GROQ-MODEL-ID-HERE"
+# Hosted on Groq. gpt-oss models are reasoning models: they think before answering.
+# reasoning_effort = "low" keeps that short (fewer tokens against the rate limit).
+# `extra` is added to the API request body as-is.
+[models.gpt_oss_120b]
+provider = "groq"
+model = "openai/gpt-oss-120b"
+extra = { reasoning_effort = "low" }
+
+[models.gpt_oss_20b]
+provider = "groq"
+model = "openai/gpt-oss-20b"
+extra = { reasoning_effort = "low" }
